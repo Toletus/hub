@@ -1,8 +1,11 @@
 using System.Net;
 using Toletus.Hub.DeviceCollectionManager;
 using Toletus.Hub.Models;
+using Toletus.Hub.Services;
 using Toletus.Hub.Services.NotificationsServices.Base;
+using Toletus.LiteNet1;
 using Toletus.LiteNet2;
+using Toletus.LiteNet3;
 using Xunit;
 
 namespace Toletus.Hub.Tests;
@@ -22,6 +25,9 @@ public class DeviceConnectionStateTests : IDisposable
     }
 
     public DeviceConnectionStateTests() => LiteNet2Devices.Clear();
+
+    private static LiteNet3Board ConnectedLiteNet3(string ip) =>
+        LiteNet3Board.CreateFromBase(new LiteNet3BoardBase(IPAddress.Parse(ip), true, 40));
 
     public void Dispose()
     {
@@ -57,5 +63,42 @@ public class DeviceConnectionStateTests : IDisposable
         var device = new Device { Ip = ip, Type = DeviceType.LiteNet2, SerialNumber = "S31" };
 
         Assert.False(Probe.Refresh(device).Connected);
+    }
+
+    [Fact]
+    public void LiteNet3_connection_state_comes_from_live_board_not_stale_cache()
+    {
+        const string ip = "127.0.0.40";
+        LiteNet3Devices.SetBoard(ConnectedLiteNet3(ip));
+
+        var device = new Device { Ip = ip, Type = DeviceType.LiteNet3, Connected = false };
+
+        Assert.True(Probe.Refresh(device).Connected);
+    }
+
+    [Fact]
+    public void LiteNet1_not_started_board_reports_disconnected_even_if_snapshot_says_connected()
+    {
+        const string ip = "127.0.0.41";
+        LiteNet1Devices.SetBoards([new LiteNet(new Controlador(), 41, ip, 1001, new byte[6])]);
+
+        var device = new Device { Ip = ip, Type = DeviceType.LiteNet1, Connected = true };
+
+        Assert.False(Probe.Refresh(device).Connected);
+    }
+
+    [Fact]
+    public void LiteNet3_already_connected_returns_device_data()
+    {
+        const string ip = "127.0.0.42";
+        LiteNet3Devices.SetBoard(ConnectedLiteNet3(ip));
+
+        var response = new ControllerService().Connect(ip, DeviceType.LiteNet3, "net");
+
+        Assert.False(response.Success);
+        var device = Device.AsDevice(response.Data!);
+        Assert.NotNull(device);
+        Assert.Equal(ip, device!.Ip);
+        Assert.True(device.Connected);
     }
 }

@@ -1,5 +1,7 @@
 using Toletus.Hub.Models;
+using Toletus.LiteNet1;
 using Toletus.LiteNet2;
+using Toletus.LiteNet3;
 using Toletus.Hub.Notifications;
 
 namespace Toletus.Hub.Services.NotificationsServices.Base;
@@ -27,14 +29,11 @@ public class NotificationBaseService
 
     protected static Device RefreshDeviceConnectionState(Device device)
     {
-        if (device.Type == DeviceType.LiteNet2)
+        var liveState = ReadLiveConnectionState(device);
+        if (liveState.HasValue)
         {
-            var liteNet2Board = device.Get<LiteNet2Board>();
-            if (liteNet2Board is not null)
-            {
-                device.Connected = liteNet2Board.Connected;
-                return device;
-            }
+            device.Connected = liveState.Value;
+            return device;
         }
 
         device.Connected = DeviceService.Devices?.FirstOrDefault(x =>
@@ -43,6 +42,14 @@ public class NotificationBaseService
 
         return device;
     }
+
+    private static bool? ReadLiveConnectionState(Device device) => device.Type switch
+    {
+        DeviceType.LiteNet1 => device.Get<LiteNet>()?.Iniciada,
+        DeviceType.LiteNet2 => device.Get<LiteNet2Board>()?.Connected,
+        DeviceType.LiteNet3 => device.Get<LiteNet3Board>()?.Connected,
+        _ => null
+    };
 
     private static void HandleNotification(
         string ip,
