@@ -14,6 +14,9 @@ public class ControllerService
 
     internal Action<LiteNet3Board, string> DialLiteNet3 { get; set; } = (board, network) => board.Connect(network);
 
+    internal Func<IReadOnlyList<LocalInterface>> LocalInterfaces { get; set; } = LiteNet3NetworkSelector.ReadLocalInterfaces;
+    internal Action<string> Warn { get; set; } = message => Console.WriteLine($"[ControllerService] {message}");
+
     public DeviceResponse Connect(string ip, DeviceType type, string? network = null)
     {
         return type switch
@@ -67,9 +70,22 @@ public class ControllerService
         if (board == null)
             return new DeviceResponse(success: false, NotFoundMessage);
 
-        DialLiteNet3(board, network);
+        DialLiteNet3(board, string.IsNullOrEmpty(network) ? ResolveNetwork(board) : network);
 
         return new DeviceResponse(Device.CreateFrom(board));
+    }
+
+    private string? ResolveNetwork(LiteNet3Board board)
+    {
+        try
+        {
+            return LiteNet3NetworkSelector.Select(board.Ip, LocalInterfaces(), Warn);
+        }
+        catch (Exception e)
+        {
+            Warn($"Falha ao escolher a interface local para {board.Ip}: {e.Message}");
+            return null;
+        }
     }
 
     public DeviceResponse Disconnect(string ip, DeviceType type)
