@@ -60,7 +60,7 @@ public sealed class HubDirectDeviceManager(
         try
         {
             var response = await Task.Run(
-                () => controllerService.Connect(device.IpAddress, ToHubType(device.Type), networkName),
+                () => controllerService.Connect(device.IpAddress, ToHubType(device.Type), networkName, cancellationToken),
                 cancellationToken);
             return ToResult(response, "Message.Connected", device);
         }
