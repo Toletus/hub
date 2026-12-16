@@ -88,17 +88,31 @@ public class DeviceConnectionStateTests : IDisposable
     }
 
     [Fact]
-    public void LiteNet3_already_connected_returns_device_data()
+    public void LiteNet3_reported_connected_by_udp_still_dials()
     {
         const string ip = "127.0.0.42";
         LiteNet3Devices.SetBoard(ConnectedLiteNet3(ip));
+        var dialed = new List<string>();
+        var service = new ControllerService { DialLiteNet3 = (_, network) => dialed.Add(network) };
 
-        var response = new ControllerService().Connect(ip, DeviceType.LiteNet3, "net");
+        var response = service.Connect(ip, DeviceType.LiteNet3, "net");
 
-        Assert.False(response.Success);
+        Assert.True(response.Success);
+        Assert.Equal(["net"], dialed);
         var device = Device.AsDevice(response.Data!);
         Assert.NotNull(device);
         Assert.Equal(ip, device!.Ip);
-        Assert.True(device.Connected);
+    }
+
+    [Fact]
+    public void LiteNet3_unknown_board_does_not_dial()
+    {
+        var dialed = false;
+        var service = new ControllerService { DialLiteNet3 = (_, _) => dialed = true };
+
+        var response = service.Connect("127.0.0.99", DeviceType.LiteNet3, "net");
+
+        Assert.False(response.Success);
+        Assert.False(dialed);
     }
 }

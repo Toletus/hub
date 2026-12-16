@@ -12,6 +12,8 @@ public class ControllerService
     private const string AlreadyConnected = "Device is already connected";
     private const string NotConnected = "Device is not connected";
 
+    internal Action<LiteNet3Board, string> DialLiteNet3 { get; set; } = (board, network) => board.Connect(network);
+
     public DeviceResponse Connect(string ip, DeviceType type, string? network = null)
     {
         return type switch
@@ -65,10 +67,7 @@ public class ControllerService
         if (board == null)
             return new DeviceResponse(success: false, NotFoundMessage);
 
-        if (board.Connected)
-            return new DeviceResponse(success: false, AlreadyConnected, Device.CreateFrom(board));
-        
-        board.Connect(network);
+        DialLiteNet3(board, network);
 
         return new DeviceResponse(Device.CreateFrom(board));
     }
