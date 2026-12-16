@@ -93,7 +93,7 @@ public class DeviceConnectionStateTests : IDisposable
         const string ip = "127.0.0.42";
         LiteNet3Devices.SetBoard(ConnectedLiteNet3(ip));
         var dialed = new List<string>();
-        var service = new ControllerService { DialLiteNet3 = (_, network) => dialed.Add(network) };
+        var service = new ControllerService { DialLiteNet3 = (_, network, _) => { dialed.Add(network); return Task.CompletedTask; } };
 
         var response = service.Connect(ip, DeviceType.LiteNet3, "net");
 
@@ -108,7 +108,7 @@ public class DeviceConnectionStateTests : IDisposable
     public void LiteNet3_unknown_board_does_not_dial()
     {
         var dialed = false;
-        var service = new ControllerService { DialLiteNet3 = (_, _) => dialed = true };
+        var service = new ControllerService { DialLiteNet3 = (_, _, _) => { dialed = true; return Task.CompletedTask; } };
 
         var response = service.Connect("127.0.0.99", DeviceType.LiteNet3, "net");
 
