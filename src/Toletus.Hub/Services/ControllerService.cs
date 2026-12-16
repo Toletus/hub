@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Toletus.Hub.DeviceCollectionManager;
 using Toletus.Hub.Models;
 using Toletus.LiteNet1;
@@ -10,20 +11,24 @@ public class ControllerService
 {
     private const string NotFoundMessage = "Device not found. Try discover.";
     private const string AlreadyConnected = "Device is already connected";
+    private const string ConnectAbandoned = "Connect abandoned or superseded by a newer attempt";
     private const string NotConnected = "Device is not connected";
 
-    internal Action<LiteNet3Board, string> DialLiteNet3 { get; set; } = (board, network) => board.Connect(network);
+    private readonly ConcurrentDictionary<string, CancellationTokenSource> _liteNet3Attempts = new();
+
+    internal Func<LiteNet3Board, string, CancellationToken, Task> DialLiteNet3 { get; set; } =
+        (board, network, cancellationToken) => board.ConnectAsync(network, cancellationToken);
 
     internal Func<IReadOnlyList<LocalInterface>> LocalInterfaces { get; set; } = LiteNet3NetworkSelector.ReadLocalInterfaces;
     internal Action<string> Warn { get; set; } = message => Console.WriteLine($"[ControllerService] {message}");
 
-    public DeviceResponse Connect(string ip, DeviceType type, string? network = null)
+    public DeviceResponse Connect(string ip, DeviceType type, string? network = null, CancellationToken cancellationToken = default)
     {
         return type switch
         {
             DeviceType.LiteNet1 => ConnectLiteNet1(LiteNet1Devices.Get(ip)),
             DeviceType.LiteNet2 => ConnectLiteNet2(LiteNet2Devices.Get(ip)),
-            DeviceType.LiteNet3 => ConnectLiteNet3(LiteNet3Devices.Get(ip), network),
+            DeviceType.LiteNet3 => ConnectLiteNet3(LiteNet3Devices.Get(ip), network, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null)
         };
     }
@@ -65,14 +70,47 @@ public class ControllerService
         return new DeviceResponse(Device.CreateFrom(board));
     }
 
-    private DeviceResponse ConnectLiteNet3(LiteNet3Board? board, string network)
+    private DeviceResponse ConnectLiteNet3(LiteNet3Board? board, string? network, CancellationToken cancellationToken)
     {
         if (board == null)
             return new DeviceResponse(success: false, NotFoundMessage);
 
-        DialLiteNet3(board, string.IsNullOrEmpty(network) ? ResolveNetwork(board) : network);
+        var key = board.Ip.ToString();
+        var attempt = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+
+        _liteNet3Attempts.AddOrUpdate(key, attempt, (_, old) =>
+        {
+            TryCancel(old);
+            return attempt;
+        });
+
+        try
+        {
+            DialLiteNet3(board, string.IsNullOrEmpty(network) ? ResolveNetwork(board) : network, attempt.Token)
+                .GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            return new DeviceResponse(success: false, ConnectAbandoned, Device.CreateFrom(board));
+        }
+        finally
+        {
+            _liteNet3Attempts.TryRemove(new KeyValuePair<string, CancellationTokenSource>(key, attempt));
+            attempt.Dispose();
+        }
 
         return new DeviceResponse(Device.CreateFrom(board));
+    }
+
+    private static void TryCancel(CancellationTokenSource source)
+    {
+        try
+        {
+            source.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+        }
     }
 
     private string? ResolveNetwork(LiteNet3Board board)

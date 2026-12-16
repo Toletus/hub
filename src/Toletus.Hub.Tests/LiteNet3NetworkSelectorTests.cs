@@ -102,7 +102,7 @@ public class LiteNet3NetworkSelectorTests
         var dialed = new List<string?>();
         var service = new ControllerService
         {
-            DialLiteNet3 = (_, network) => dialed.Add(network),
+            DialLiteNet3 = (_, network, _) => { dialed.Add(network); return Task.CompletedTask; },
             LocalInterfaces = () => [Nic("Wi-Fi", "10.0.0.7", type: NetworkInterfaceType.Wireless80211), Nic("Cabo", "192.168.50.5")]
         };
 
@@ -120,7 +120,7 @@ public class LiteNet3NetworkSelectorTests
         var dialed = new List<string?>();
         var service = new ControllerService
         {
-            DialLiteNet3 = (_, network) => dialed.Add(network),
+            DialLiteNet3 = (_, network, _) => { dialed.Add(network); return Task.CompletedTask; },
             LocalInterfaces = () => [Nic("Cabo", "192.168.50.5")]
         };
 

@@ -69,7 +69,7 @@ public class DeviceConnectionController(
     [HttpPost(nameof(Connect))]
     public IActionResult Connect(string ip, DeviceType type, string? network = null)
     {
-        return GetResponse(controllerService.Connect(ip, type, network));
+        return GetResponse(controllerService.Connect(ip, type, network, HttpContext.RequestAborted));
     }
 
     /// <summary>
