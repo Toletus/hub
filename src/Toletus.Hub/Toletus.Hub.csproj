@@ -12,6 +12,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Toletus.Hub.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="RestSharp" Version="112.1.0"/>
         <PackageReference Include="Toletus.LiteNet1" Version="8.6.1"/>
         <PackageReference Include="Toletus.LiteNet2" Version="8.30.1" />
