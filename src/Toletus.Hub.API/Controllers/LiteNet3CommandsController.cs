@@ -133,10 +133,11 @@ public class LiteNet3CommandsController(LiteNet3CommandService liteNet3CommandSe
 
     [HttpPost(nameof(SetFlow))]
     public async Task<IActionResult> SetFlow(
-        Device device, bool inverted, string @in, string @out, string frontWait, int pictoWaitIn, int pictoWaitOut)
+        Device device, bool inverted, string @in, string @out, string frontWait, int pictoWaitIn, int pictoWaitOut,
+        string? frontDenied = null)
     {
         return GetResponse(await liteNet3CommandService.SetFlow(
-            device, inverted, @in, @out, frontWait, pictoWaitIn, pictoWaitOut));
+            device, inverted, @in, @out, frontWait, pictoWaitIn, pictoWaitOut, frontDenied));
     }
 
     [HttpPost(nameof(SetIpConfigurartion))]

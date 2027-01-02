@@ -178,6 +178,20 @@ public class LiteNet3CommandService : LiteNet3NotificationService
             () => device.Get<LiteNet3Board>()?.SetFlow(inverted, @in, @out, frontWait, pictoWaitIn, pictoWaitOut));
     }
 
+    /// <param name="frontDenied">
+    /// Cor da barra e do teclado no "não liberado", hex <c>RRGGBB</c> (ex.: <c>FF0000</c>). Nula mantém a da placa.
+    /// </param>
+    public async Task<Notification> SetFlow(
+        Device device, bool inverted, string @in, string @out, string frontWait, int pictoWaitIn, int pictoWaitOut,
+        string? frontDenied)
+    {
+        return await ExecuteCommandAsync(
+            device,
+            ResponseType.Flow,
+            () => device.Get<LiteNet3Board>()?.SetFlow(
+                inverted, @in, @out, frontWait, pictoWaitIn, pictoWaitOut, frontDenied));
+    }
+
     public async Task<Notification> SetIpConfigurartion(Device device, string ip, string mask, string gateway)
     {
         return await ExecuteCommandAsync(
